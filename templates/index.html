@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trellix Exception Console</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface-hover: #21262d;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --danger: transparent;
+            --danger-border: #f85149;
+            --success: #238636;
+            --warning: #d29922;
+            --teal: #1D9E75;
+            --purple: #8b5cf6;
+            --amber: #f59e0b;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        /* Layout */
+        .header {
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo svg {
+            width: 18px;
+            fill: var(--accent);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            height: 100%;
+        }
+
+        .tab {
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: var(--text-main);
+            background: var(--surface);
+        }
+
+        .tab.active {
+            color: var(--text-main);
+            border-bottom-color: var(--accent);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 24px;
+            display: none;
+        }
+
+        .container.active {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Cards & Widgets */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .chart-tooltip {
+            position: absolute;
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            white-space: nowrap;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0 0 16px 0;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Grid Layouts */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .grid-2-asym {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 900px) {
+
+            .grid-3,
+            .grid-2-asym,
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Stat Cards */
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stat-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .badge.amber {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--amber);
+        }
+
+        .badge.green {
+            background: rgba(35, 134, 54, 0.1);
+            color: var(--success);
+        }
+
+        .badge.red {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
+        .badge.orange {
+            background: rgba(249, 115, 22, 0.15);
+            color: #f97316;
+        }
+
+        .badge.yellow {
+            background: rgba(234, 179, 8, 0.15);
+            color: #eab308;
+        }
+
+        .badge.green-sev {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+        }
+
+        .badge.blue {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+        }
+
+        .badge.gray {
+            background: rgba(107, 114, 128, 0.15);
+            color: #9ca3af;
+        }
+
+        .badge.teal {
+            background: rgba(45, 212, 191, 0.15);
+            color: #2dd4bf;
+        }
+
+        .badge.indigo {
+            background: rgba(99, 102, 241, 0.15);
+            color: #6366f1;
+        }
+
+        .badge.purple {
+            background: rgba(167, 139, 250, 0.15);
+            color: #a78bfa;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .dot.red {
+            background-color: #ef4444;
+        }
+
+        .dot.orange {
+            background-color: #f97316;
+        }
+
+        .dot.yellow {
+            background-color: #eab308;
+        }
+
+        .dot.green {
+            background-color: #22c55e;
+        }
+
+        .dot.blue {
+            background-color: #3b82f6;
+        }
+
+        .dot.gray {
+            background-color: #6b7280;
+        }
+
+        .pulse-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 0 0 rgba(35, 134, 54, 0.7);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(35, 134, 54, 0.7);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 6px rgba(35, 134, 54, 0);
+            }
+
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(35, 134, 54, 0);
+            }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .sev-bar-bg {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 6px;
+            width: 100px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 12px;
+        }
+
+        .sev-bar-fill {
+            height: 100%;
+        }
+
+        .sev-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sev-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Form & Buttons */
+        input,
+        select {
+            background: var(--bg);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button.danger {
+            background: var(--danger);
+            border: 1px solid var(--danger-border);
+            color: var(--danger-border);
+        }
+
+        button.danger:hover {
+            background: rgba(248, 81, 73, 0.1);
+        }
+
+        button.secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        button.secondary:hover {
+            background: var(--surface-hover);
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 0.5px solid var(--border);
+            color: var(--text-main);
+        }
+
+        tr:hover td {
+            background: var(--surface-hover);
+        }
+
+        .mono {
+            font-family: monospace;
+        }
+
+        /* Badges for CMD */
+        .cmd-pill {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            font-family: monospace;
+            display: inline-block;
+        }
+
+        .cmd-select {
+            background: rgba(29, 158, 117, 0.1);
+            color: var(--teal);
+            border: 1px solid rgba(29, 158, 117, 0.4);
+        }
+
+        .cmd-insert {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--amber);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
+        .cmd-delete {
+            background: rgba(248, 81, 73, 0.1);
+            color: var(--danger-border);
+            border: 1px solid rgba(248, 81, 73, 0.4);
+        }
+
+        .cmd-update {
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--purple);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+        }
+
+        .cmd-default {
+            background: var(--border);
+            color: var(--text-main);
+            border: 1px solid var(--border-hover);
+        }
+
+        /* Login Screen */
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            width: 360px;
+            padding: 32px;
+            border-radius: 12px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Expandable Table Row */
+        .row-expandable {
+            cursor: pointer;
+        }
+
+        .row-expanded {
+            display: none;
+            background: #0f131a;
+        }
+
+        .row-expanded.open {
+            display: table-row;
+        }
+
+        .sql-box {
+            font-family: monospace;
+            background: var(--bg);
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow-x: auto;
+            color: var(--success);
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+
+        /* Map Cards */
+        .map-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .map-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .map-body {
+            padding: 16px;
+        }
+
+        .map-tr.checked {
+            border-left: 3px solid var(--accent);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        /* Floating CTA */
+        .floating-cta {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            padding: 16px 32px;
+            font-size: 16px;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+            z-index: 50;
+            display: none;
+        }
+
+        /* Checkbox styling */
+        input[type="checkbox"] {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border-hover);
+            border-radius: 4px;
+            background: var(--bg);
+            cursor: pointer;
+            position: relative;
+        }
+
+        input[type="checkbox"]:checked {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        input[type="checkbox"]:checked::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 1px;
+            width: 4px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        /* Fallback select vs input */
+        .ro-target-box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .ro-preview-pane {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: none;
+            margin-top: 4px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* Exec Terminal */
+        .terminal {
+            background: #0a0c10;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: monospace;
+            font-size: 13px;
+            height: 300px;
+            overflow-y: auto;
+        }
+
+        .term-success {
+            color: var(--success);
+        }
+
+        .term-error {
+            color: var(--danger-border);
+        }
+
+        /* Toast */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 2000;
+        }
+
+        .toast {
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="global-loader"
+        style="display:none; position:fixed; top:0;left:0;width:100%;height:100%;background:rgba(13,17,23,0.8);z-index:9999;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(4px);">
+        <span class="spinner"
+            style="width:48px;height:48px;border-width:4px;border-bottom-color:transparent;margin-bottom:16px;"></span>
+        <div style="font-weight:600;font-size:18px;color:white;">Syncing Trellix Datasets...</div>
+    </div>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <div style="text-align:center; margin-bottom:24px;">
+                <svg style="width:32px; fill:var(--accent); margin-bottom:16px;" viewBox="0 0 24 24">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                </svg>
+                <h2 style="margin:0; font-size:20px;">Trellix Controller</h2>
+                <p style="color:var(--text-muted); font-size:13px; margin-top:8px;">Authenticate to DAM proxy</p>
+            </div>
+            <input type="text" id="login-url" placeholder="https://localhost:8443"
+                style="width:100%; margin-bottom:12px;" value="https://localhost:8443">
+            <input type="text" id="login-username" placeholder="Username" style="width:100%; margin-bottom:12px;"
+                value="admin">
+            <input type="password" id="login-password" placeholder="Password" style="width:100%; margin-bottom:24px;">
+            <div id="login-error" style="color:var(--danger-border); font-size:13px; margin-bottom:12px; display:none;">
+            </div>
+            <button id="btn-connect" style="width:100%;" onclick="connect()">
+                <span class="spinner" id="login-spin"></span> Connect via API
+            </button>
+        </div>
+    </div>
+
+    <div class="header" id="app-header" style="display:none;">
+        <div class="logo"><svg viewBox="0 0 24 24">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg> Exception Console</div>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('tab-dash')">Dashboard</div>
+            <div class="tab" onclick="switchTab('tab-fetch')">Fetch Alerts</div>
+            <div class="tab" onclick="switchTab('tab-map')">Approve & Map <span class="badge red" id="nav-map-badge"
+                    style="display:none; margin-left:6px;">0</span></div>
+            <div class="tab" onclick="switchTab('tab-exec')">Execute <span class="badge green" id="nav-exec-badge"
+                    style="display:none; margin-left:6px;">0</span></div>
+            <div class="tab" onclick="switchTab('tab-hist')">History</div>
+            <div class="tab" onclick="switchTab('tab-inv')">Inventory & Health</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:16px;">
+            <select id="dash-timeRange"
+                style="background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:6px; padding:4px 8px; font-size:12px;"
+                onchange="manualRefresh()">
+                <option value="3600000">Last 1 Hour</option>
+                <option value="21600000">Last 6 Hours</option>
+                <option value="86400000" selected>Last 24 Hours</option>
+                <option value="604800000">Last 7 Days</option>
+            </select>
+            <div id="dash-last-fetch" style="font-family:monospace; font-size:12px; display:flex; align-items:center;">
+                <span class="dot gray" id="fetch-live-dot"></span> No data yet
+            </div>
+            <button class="secondary" style="padding:4px 12px; margin:0 4px;" onclick="manualRefresh()"
+                title="Force Refresh Dashboard & Inventory">Refresh App</button>
+            <span id="conn-status"></span>
+            <button class="secondary" style="padding:4px 12px;" onclick="disconnect()">Logout</button>
+        </div>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div id="tab-dash" class="container active">
+        <!-- Row 1 -->
+        <div class="grid-3">
+            <div class="card">
+                <div class="stat-label">Total Volume</div>
+                <div class="stat-value"><span id="dash-total">0</span> <span class="badge amber"
+                        style="margin-left:auto">+12%</span></div>
+                <div class="stat-sub">Raw alerts generated</div>
+            </div>
+            <div class="card">
+                <div class="stat-label">Unique Patterns</div>
+                <div class="stat-value"><span id="dash-unique">0</span> <span class="badge green"
+                        style="margin-left:auto">-4%</span></div>
+                <div class="stat-sub">Distinct combos needing review</div>
+            </div>
+            <div class="card">
+                <div class="stat-label" style="display:flex; justify-content:space-between; align-items:center;">Top
+                    Offender <span id="dash-offender-sev" class="badge gray">Unk</span></div>
+                <div class="stat-value"><span id="dash-top-user"
+                        style="font-size:24px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">N/A</span>
+                </div>
+                <div class="stat-sub" style="display:flex; justify-content:space-between; align-items:center;">
+                    <span id="dash-offender-count">0 alerts</span>
+                    <span id="dash-offender-pct" class="badge amber" style="font-size:10px;">0% volume</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="grid-2-asym">
+            <div class="card">
+                <div class="card-title" id="dash-timeline-title">Alert Volume Over Time (Last 24 Hours)</div>
+                <div style="height: 250px; position:relative;">
+                    <canvas id="chart-timeline"></canvas>
+                </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; padding:0;">
+                <div class="card-title" style="padding:20px 20px 0 20px;">Command Type Breakdown</div>
+                <div
+                    style="height: 180px; position:relative; display:flex; justify-content:center; padding-bottom:12px;">
+                    <canvas id="chart-cmd"></canvas>
+                </div>
+                <div style="border-top:1px solid var(--border); padding:16px 20px; flex:1; overflow-y:auto;">
+                    <div
+                        style="font-size:12px; font-weight:600; color:var(--text-main); margin-bottom:12px; text-transform:uppercase;">
+                        Severity Breakdown</div>
+                    <div id="dash-sev-list">
+                        <div style="text-align:center; color:var(--text-muted); font-size:12px; padding:20px;">No
+                            data
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Volume by Rule Name (Top 8)</div>
+                <div style="height: 300px; position:relative;">
+                    <canvas id="chart-rule"></canvas>
+                </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column;">
+                <div class="card-title">Top Batched Alert Patterns</div>
+                <div class="table-wrap" style="flex:1;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Severity</th>
+                                <th>SQL Op</th>
+                                <th>Exec User</th>
+                                <th>Hostname</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dash-table-body">
+                            <tr>
+                                <td colspan="5" style="text-align:center; color:var(--text-muted); padding:32px;">No
+                                    data</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 4 (Inventory Dash) -->
+        <div class="grid-2" style="margin-top:20px;">
+            <div class="card" style="display:flex; flex-direction:column; padding:0;">
+                <div class="card-title" style="padding:20px 20px 0 20px;">Sensors Health</div>
+                <div
+                    style="height: 160px; position:relative; display:flex; justify-content:center; padding-bottom:12px;">
+                    <canvas id="chart-inv-sens"></canvas>
+                </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; padding:0;">
+                <div class="card-title" style="padding:20px 20px 0 20px;">DBMS Health</div>
+                <div
+                    style="height: 160px; position:relative; display:flex; justify-content:center; padding-bottom:12px;">
+                    <canvas id="chart-inv-dbms"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FETCH ALERTS TAB -->
+    <div id="tab-fetch" class="container">
+        <div class="card" style="margin-bottom:0;">
+            <div class="card-title">Query Criteria</div>
+            <div class="grid-3" style="align-items:end;">
+                <div>
+                    <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Time
+                        Range</label>
+                    <select id="fetch-timeRange" style="width:100%;">
+                        <option value="3600000">Last 1 Hour</option>
+                        <option value="21600000">Last 6 Hours</option>
+                        <option value="86400000" selected>Last 24 Hours</option>
+                        <option value="604800000">Last 7 Days</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Resolution
+                        State</label>
+                    <select id="fetch-res" style="width:100%;">
+                        <option value="unresolved" selected>Unresolved</option>
+                        <option value="all">All</option>
+                        <option value="resolved">Resolved</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Max
+                        Results</label>
+                    <input type="number" id="fetch-max" value="5000" style="width:100%;">
+                </div>
+                <div style="grid-column: span 3; text-align:right;">
+                    <button onclick="fetchAlerts()" id="btn-fetch" style="min-width:140px;">
+                        <span class="spinner" id="fetch-spin"></span> Fetch Alerts
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-muted);">
+            <span id="fetch-summary"></span>
+            <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" id="chk-all" onchange="toggleAll()"> Select All
+            </label>
+        </div>
+
+        <div class="card" style="padding:0; overflow:hidden;">
+            <div class="table-wrap" style="max-height:600px; overflow-y:auto;">
+                <table style="border-collapse:separate; border-spacing:0;">
+                    <thead
+                        style="position:sticky; top:0; background:var(--surface); z-index:10; box-shadow:0 1px 0 var(--border);">
+                        <tr>
+                            <th style="width:40px;"></th>
+                            <th>Severity</th>
+                            <th>User</th>
+                            <th>OS User</th>
+                            <th>App</th>
+                            <th>Host</th>
+                            <th>IP</th>
+                            <th>Op</th>
+                            <th>Rule Name</th>
+                            <th style="text-align:right;">Count</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fetch-tbody">
+                        <tr>
+                            <td colspan="10" style="text-align:center; padding:48px; color:var(--text-muted);">
+                                <svg style="width:48px; fill:var(--border-hover); margin-bottom:16px; display:block; margin-left:auto; margin-right:auto;"
+                                    viewBox="0 0 24 24">
+                                    <path
+                                        d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                                </svg>
+                                No alerts fetched yet.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPROVE & MAP TAB -->
+    <div id="tab-map" class="container">
+        <div style="margin-bottom:8px;">
+            <h2 style="margin:0; font-size:20px; font-weight:600;">Approve & Map Values</h2>
+            <p style="color:var(--text-muted); font-size:14px; margin-top:4px;">Assign extracted values to Trellix
+                Rule
+                Objects automatically.</p>
+        </div>
+        <div id="map-container">
+            <div class="card" style="text-align:center; padding:48px; color:var(--text-muted);">Select alerts from
+                the
+                Fetch tab to map them.</div>
+        </div>
+    </div>
+
+    <!-- EXECUTE TAB -->
+    <div id="tab-exec" class="container">
+        <div class="grid-2-asym">
+            <div class="card" style="display:flex; flex-direction:column;">
+                <div class="card-title">Pre-Execution Plan</div>
+                <div class="table-wrap" style="flex:1;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rule Object</th>
+                                <th>Value</th>
+                                <th>Type</th>
+                                <th>Alerts Resolved</th>
+                            </tr>
+                        </thead>
+                        <tbody id="exec-tbody">
+                            <tr>
+                                <td colspan="4" style="text-align:center; padding:32px; color:var(--text-muted);">No
+                                    execution planned.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top:24px; display:flex; justify-content:space-between; align-items:center;">
+                    <span id="exec-summary" style="font-size:14px; color:var(--text-muted);">0 updates
+                        pending.</span>
+                    <button id="btn-exec" onclick="startExecution()" disabled>Execute Sequence →</button>
+                </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column;">
+                <div class="card-title">Live Terminal</div>
+                <div class="terminal" id="exec-log">
+                    <div style="color:var(--text-muted);">Awaiting execution command...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div id="tab-hist" class="container">
+        <div class="card" style="padding:0;">
+            <table style="margin:0;">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Rule Object</th>
+                        <th>Value Appended</th>
+                        <th>Type Focus</th>
+                        <th>Status Result</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="hist-tbody">
+                    <tr>
+                        <td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">
+                            Initializing...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- INVENTORY TAB -->
+    <div id="tab-inv" class="container">
+        <div class="card" style="margin-bottom:0;">
+            <div class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>System Infrastructure Inventory</span>
+                <div style="display:flex; gap:12px;">
+                    <input type="text" id="inv-filter" placeholder="Filter names, IPs, etc..."
+                        style="width:250px; font-size:13px;" onkeyup="filterInv()">
+                    <button class="primary" style="padding:4px 16px; font-size:12px;"
+                        onclick="window.location.href='/api/export-inventory'">Export to Excel (.xlsx)</button>
+                    <button class="secondary" style="padding:4px 16px; font-size:12px;" onclick="fetchInventory()">⟳
+                        Refresh</button>
+                </div>
+            </div>
+
+            <div class="tabs"
+                style="border-bottom:none; margin-top:20px; margin-bottom:0; background:var(--bg-card); padding:0;">
+                <div class="tab active" id="subtab-sens-btn" onclick="switchInv('sens')">Sensors (<span
+                        id="sens-count">0</span>)</div>
+                <div class="tab" id="subtab-dbms-btn" onclick="switchInv('dbms')">DBMS Instances (<span
+                        id="dbms-count">0</span>)</div>
+            </div>
+
+            <!-- Sensors View -->
+            <div id="inv-sens-view" style="display:block;">
+                <table style="margin:0;">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Name</th>
+                            <th>Hostname</th>
+                            <th>IP Address</th>
+                            <th>Approval</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inv-sens-tbody">
+                        <tr>
+                            <td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">No
+                                data
+                                loaded.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- DBMS View -->
+            <div id="inv-dbms-view" style="display:none;">
+                <table style="margin:0;">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Instance Name</th>
+                            <th>DB Name</th>
+                            <th>IP Address</th>
+                            <th>Type</th>
+                            <th>Version</th>
+                            <th>Cluster</th>
+                            <th>Approval</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inv-dbms-tbody">
+                        <tr>
+                            <td colspan="8" style="text-align:center; padding:32px; color:var(--text-muted);">No
+                                data
+                                loaded.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <button class="floating-cta" id="btn-float-map" onclick="switchTab('tab-map')">Proceed to Check & Map →</button>
+
+    <div class="modal-overlay" id="rb-modal">
+        <div class="card" style="width:400px; text-align:center; position:relative;">
+            <svg style="width:48px; fill:var(--warning); margin-bottom:16px;" viewBox="0 0 24 24">
+                <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
+            </svg>
+            <h3 style="margin:0 0 8px 0; font-size:18px;">Confirm Rollback</h3>
+            <p style="color:var(--text-muted); font-size:13px; margin:0 0 24px 0;">This will revert the addition to
+                the
+                Rule Object in Trellix. It will <b>not</b> un-resolve any alerts.</p>
+            <div style="display:flex; gap:12px; justify-content:center;">
+                <button class="secondary"
+                    onclick="document.getElementById('rb-modal').classList.remove('active')">Cancel</button>
+                <button class="danger" id="btn-confirm-rb">Proceed with Rollback</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script>
+
+        // Global State
+        let currentAlerts = [];
+        let selectedMapping = [];
+        let execQueue = [];
+        let ruleObjectsList = [];
+
+        const CHART_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#06b6d4', '#f97316'];
+
+        function $(id) { return document.getElementById(id); }
+
+        function getSqlBadge(op) {
+            if (!op) return `<span class="badge gray">UNK</span>`;
+            let u = op.toUpperCase();
+            if (u.includes('BATCH')) return `<span class="badge indigo">BATCH</span>`;
+            if (u.includes('SELECT')) return `<span class="badge teal">SELECT</span>`;
+            if (u.includes('INSERT')) return `<span class="badge amber">INSERT</span>`;
+            if (u.includes('UPDATE')) return `<span class="badge orange">UPDATE</span>`;
+            if (u.includes('DELETE')) return `<span class="badge red">DELETE</span>`;
+            if (u.includes('SET OPTION')) return `<span class="badge gray">SET OPTION</span>`;
+            if (u.includes('COMMIT')) return `<span class="badge green">COMMIT</span>`;
+            if (u.includes('EXEC') || u.includes('CALL')) return `<span class="badge purple">EXEC/CALL</span>`;
+            return `<span class="badge gray">${op}</span>`;
+        }
+
+        function getSevBadge(sev) {
+            if (!sev) sev = 'Unknown';
+            let s = sev.toLowerCase();
+            if (s === 'high') return `<span class="dot red"></span><span class="badge red">High</span>`;
+            if (s === 'medium') return `<span class="dot orange"></span><span class="badge orange">Medium</span>`;
+            if (s === 'low') return `<span class="dot yellow"></span><span class="badge yellow">Low</span>`;
+            if (s === 'notice') return `<span class="dot green"></span><span class="badge green-sev">Notice</span>`;
+            if (s === 'info') return `<span class="dot blue"></span><span class="badge blue">Info</span>`;
+            return `<span class="dot gray"></span><span class="badge gray">Unknown</span>`;
+        }
+
+        function showToast(msg, isErr = false) {
+            const t = document.createElement('div');
+            t.className = 'toast'; t.innerText = msg;
+            if (isErr) t.style.borderLeftColor = 'var(--danger-border)';
+            $('toast-container').appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+        }
+
+        function switchTab(tId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+
+            // Find tab header and activate it
+            const tabs = document.querySelectorAll('.tab');
+            for (let t of tabs) {
+                if (t.getAttribute('onclick').includes(tId)) { t.classList.add('active'); }
+            }
+
+            $(tId).classList.add('active');
+
+            setTimeout(() => {
+                if (tId === 'tab-hist') fetchHistory();
+                if (tId === 'tab-dash') {
+                    if (cachedDashAlerts && cachedDashAlerts.length > 0) renderDash(cachedDashAlerts);
+                    renderInventoryDash();
+                }
+            }, 50);
+        }
+
+        // Connection
+        async function connect() {
+            const url = $('login-url').value; const u = $('login-username').value; const p = $('login-password').value;
+            if (!url || !u || !p) return;
+            $('login-spin').style.display = 'inline-block'; $('btn-connect').disabled = true; $('login-error').style.display = 'none';
+
+            try {
+                const r = await fetch('/api/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url, username: u, password: p }) });
+                const d = await r.json();
+                if (d.success) {
+                    $('login-screen').style.display = 'none';
+                    $('app-header').style.display = 'flex';
+                    $('conn-status').innerText = url;
+                    await fetchRuleObjects();
+                    // Poll Dashboards every 5 minutes
+                    setInterval(() => {
+                        if (!$('global-loader') || $('global-loader').style.display === 'none') {
+                            fetchDashboardData();
+                            fetchInventory();
+                        }
+                    }, 5 * 60 * 1000);
+
+                    // Fetch Initial Data
+                    fetchDashboardData();
+                    fetchInventory();
+                } else {
+                    $('login-error').innerText = d.message; $('login-error').style.display = 'block';
+                }
+            } catch (e) { $('login-error').innerText = "Network Error"; $('login-error').style.display = 'block'; }
+            $('login-spin').style.display = 'none'; $('btn-connect').disabled = false;
+        }
+
+        async function disconnect() {
+            await fetch('/api/disconnect', { method: 'POST' });
+            location.reload();
+        }
+
+        async function fetchRuleObjects() {
+            try {
+                const r = await fetch('/api/rule-objects'); const d = await r.json();
+                if (d.success) ruleObjectsList = d.rule_objects.sort((a, b) => a.name.localeCompare(b.name));
+            } catch (e) { console.error(e); }
+        }
+
+        // Tooltip init
+        const tooltip = document.createElement('div');
+        tooltip.id = 'chart-tooltip';
+        tooltip.className = 'chart-tooltip';
+        document.body.appendChild(tooltip);
+
+        function bindHover(cvs, zones) {
+            const ctx = cvs.getContext('2d');
+            let cachedImg = null;
+            if (zones.length > 0 && zones[0].t === 'crosshair') {
+                cachedImg = ctx.getImageData(0, 0, cvs.width, cvs.height);
+            }
+
+            cvs.onmousemove = (e) => {
+                const rect = cvs.getBoundingClientRect();
+                const x = (e.clientX - rect.left) * (cvs.width / rect.width);
+                const y = (e.clientY - rect.top) * (cvs.height / rect.height);
+                let hit = null;
+
+                if (cachedImg) {
+                    if (zones.length > 0) {
+                        let closest = zones.reduce((prev, curr) => Math.abs(curr.x - x) < Math.abs(prev.x - x) ? curr : prev);
+                        if (x > 20 && x < cvs.width - 20) hit = closest;
+                    }
+                } else {
+                    for (let z of zones) {
+                        if (z.t === 'arc') {
+                            const dx = x - z.cx, dy = y - z.cy;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            if (dist >= z.ir && dist <= z.or) {
+                                let angle = Math.atan2(dy, dx);
+                                if (angle < 0) angle += 2 * Math.PI;
+                                let s = z.s % (2 * Math.PI); if (s < 0) s += 2 * Math.PI;
+                                let e = z.e % (2 * Math.PI); if (e < 0) e += 2 * Math.PI;
+                                if (z.e - z.s >= 2 * Math.PI - 0.001) { hit = z.d; break; }
+                                if (s < e) { if (angle >= s && angle <= e) { hit = z.d; break; } }
+                                else { if (angle >= s || angle <= e) { hit = z.d; break; } }
+                            }
+                        } else if (z.t === 'rect') {
+                            if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) { hit = z.d; break; }
+                        } else if (z.t === 'point') {
+                            if (Math.abs(x - z.x) < 15 && Math.abs(y - z.y) < 15) { hit = z.d; break; }
+                        }
+                    }
+                }
+
+                if (cachedImg) {
+                    ctx.putImageData(cachedImg, 0, 0);
+                    if (hit) {
+                        ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+                        ctx.moveTo(hit.x, 10); ctx.lineTo(hit.x, cvs.height - 25); ctx.stroke(); ctx.setLineDash([]);
+                        let hY = (hit.stacks && hit.stacks['High']) ? hit.stacks['High'] : 10;
+                        ctx.beginPath(); ctx.arc(hit.x, hY, 4, 0, 2 * Math.PI); ctx.fillStyle = 'white'; ctx.fill();
+                    }
+                }
+
+                if (hit) {
+                    if (hit.t === 'crosshair') {
+                        let totalStr = hit.d.val.Total.toLocaleString();
+                        let html = `<div style="color:var(--text-muted); font-size:10px; margin-bottom:4px; text-transform:uppercase;">${hit.d.label}</div>`;
+                        html += `<div style="font-weight:600; color:white; font-size:14px; margin-bottom:6px;">${totalStr} <span style="font-size:11px;color:var(--text-muted);font-weight:400;">Total Alerts</span></div>`;
+                        html += `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">`;
+                        let sC = { 'High': 'red', 'Medium': 'orange', 'Low': 'yellow', 'Notice': 'green-sev', 'Info': 'blue', 'Unknown': 'gray' };
+                        ['High', 'Medium', 'Low', 'Notice', 'Info', 'Unknown'].forEach(k => {
+                            if (hit.d.val[k] > 0) html += `<div style="display:flex; align-items:center;"><span class="dot ${sC[k]}"></span><span style="color:var(--text-main); font-size:11px; margin-left:4px;">${hit.d.val[k].toLocaleString()} ${k}</span></div>`;
+                        });
+                        html += `</div>`;
+                        tooltip.innerHTML = html;
+                    } else {
+                        tooltip.innerHTML = `<div style="color:var(--text-muted); font-size:10px; margin-bottom:4px; text-transform:uppercase;">Volume</div><div style="font-weight:600; color:var(--accent); font-size:14px; margin-bottom:2px;">${hit.val.toLocaleString()} alerts</div><div style="white-space:normal; max-width:200px;">${hit.label}</div>`;
+                    }
+                    tooltip.style.left = e.pageX + 15 + 'px'; tooltip.style.top = e.pageY + 15 + 'px';
+                    tooltip.style.opacity = 1; cvs.style.cursor = 'pointer';
+                } else { tooltip.style.opacity = 0; cvs.style.cursor = 'default'; }
+            };
+            cvs.onmouseleave = () => {
+                tooltip.style.opacity = 0; cvs.style.cursor = 'default';
+                if (cachedImg) ctx.putImageData(cachedImg, 0, 0);
+            };
+            cvs.onclick = () => {
+                if (cvs.id === 'chart-inv-sens') { switchTab('tab-inv'); switchInv('sens'); }
+                if (cvs.id === 'chart-inv-dbms') { switchTab('tab-inv'); switchInv('dbms'); }
+            };
+        }
+
+        // Custom Pure Canvas Charts
+
+        function drawDonut(cId, data, overrideColors = null) {
+            const cvs = $(cId); if (!cvs) return;
+            const p = cvs.parentElement; cvs.width = p.clientWidth; cvs.height = p.clientHeight;
+            const ctx = cvs.getContext('2d'); ctx.clearRect(0, 0, cvs.width, cvs.height);
+            if (data.length === 0) return;
+
+            let tot = data.reduce((s, i) => s + i.val, 0); let cur = -0.5 * Math.PI;
+            const cx = cvs.width / 2, cy = cvs.height / 2, r = Math.min(cx, cy) - 25;
+            let zones = [];
+
+            data.forEach((item, i) => {
+                let arc = (item.val / tot) * 2 * Math.PI;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, cur, cur + arc);
+                ctx.fillStyle = overrideColors ? overrideColors[i % overrideColors.length] : CHART_COLORS[i % CHART_COLORS.length];
+                ctx.fill(); ctx.closePath();
+                zones.push({ t: 'arc', cx, cy, ir: r * 0.75, or: r, s: cur, e: cur + arc, d: item });
+                cur += arc;
+            });
+
+            ctx.beginPath(); ctx.arc(cx, cy, r * 0.75, 0, 2 * Math.PI); ctx.fillStyle = '#161b22'; ctx.fill();
+
+            // Center Text
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'white'; ctx.font = 'bold 22px system-ui'; ctx.fillText(tot.toLocaleString(), cx, cy - 8);
+            ctx.fillStyle = '#8b949e'; ctx.font = '11px system-ui'; ctx.fillText('Total', cx, cy + 12);
+
+            bindHover(cvs, zones);
+        }
+
+        function drawHBar(cId, data) {
+            const cvs = $(cId); if (!cvs) return;
+            const p = cvs.parentElement; cvs.width = p.clientWidth; cvs.height = p.clientHeight;
+            const ctx = cvs.getContext('2d'); ctx.clearRect(0, 0, cvs.width, cvs.height);
+            if (data.length === 0) return;
+
+            const barH = Math.min(20, (cvs.height - 20) / data.length - 10);
+            const maxVal = Math.max(...data.map(d => d.val));
+            const padL = 120, padR = 40;
+            let y = 10;
+            let zones = [];
+
+            data.forEach((item, i) => {
+                ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif';
+                let trLabel = item.label.length > 24 ? item.label.substring(0, 22) + '...' : item.label;
+                ctx.fillText(trLabel, 10, y + barH / 2 + 4);
+
+                let barW = (item.val / maxVal) * (cvs.width - padL - padR);
+                ctx.fillStyle = i === 0 ? '#6366f1' : '#818cf8';
+                ctx.beginPath(); ctx.roundRect(padL, y, Math.max(2, barW), barH, 4); ctx.fill();
+
+                ctx.fillStyle = '#c9d1d9'; ctx.font = '11px monospace';
+                ctx.fillText(item.val.toLocaleString(), padL + barW + 8, y + barH / 2 + 4);
+
+                zones.push({ t: 'rect', x: padL, y: y, w: Math.max(2, barW), h: barH, d: item });
+                y += barH + 10;
+            });
+            bindHover(cvs, zones);
+        }
+
+        function drawAreaChart(cId, data) {
+            const cvs = $(cId); if (!cvs) return;
+            const p = cvs.parentElement; cvs.width = p.clientWidth; cvs.height = p.clientHeight;
+            const ctx = cvs.getContext('2d'); ctx.clearRect(0, 0, cvs.width, cvs.height);
+            if (data.length === 0) return;
+
+            const padL = 45, padR = 25, padB = 25, padT = 15;
+            const w = cvs.width - padL - padR, h = cvs.height - padB - padT;
+            const maxVal = Math.max(...data.map(d => d.val.Total));
+            const stepX = w / Math.max(1, data.length - 1);
+
+            // Y Axes Grid
+            ctx.fillStyle = '#8b949e'; ctx.font = '10px monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            ctx.strokeStyle = '#30363d'; ctx.beginPath();
+            for (let i = 0; i <= 4; i++) {
+                let yy = padT + Math.max(1, i * (h / 4));
+                if (i === 4) yy = padT + h;
+                ctx.moveTo(padL - 10, yy); ctx.lineTo(padL + w, yy);
+                let val = Math.round(maxVal - (i / 4) * maxVal);
+                if (maxVal > 0) ctx.fillText(val.toLocaleString(), padL - 14, yy);
+            }
+            ctx.stroke();
+
+            // X Labels
+            if (data.length > 0) {
+                const fmt = l => {
+                    let d = new Date(l);
+                    if (isNaN(d.getTime())) return l;
+                    const tr = $('dash-timeRange') ? $('dash-timeRange').value : '86400000';
+                    if (tr == '604800000') return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); // Daily binning
+                    if (tr == '86400000' || tr == '21600000') return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }); // Hourly binning
+                    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }); // Per minute
+                };
+
+                ctx.textBaseline = 'top'; ctx.fillStyle = '#8b949e';
+
+                // First label
+                ctx.textAlign = 'left';
+                ctx.fillText(fmt(data[0].label), padL, padT + h + 10);
+
+                // Middle label (if enough data points)
+                if (data.length > 2) {
+                    let midIndex = Math.floor((data.length - 1) / 2);
+                    ctx.textAlign = 'center';
+                    ctx.fillText(fmt(data[midIndex].label), padL + midIndex * stepX, padT + h + 10);
+                }
+
+                // Last label
+                if (data.length > 1) {
+                    ctx.textAlign = 'right';
+                    ctx.fillText(fmt(data[data.length - 1].label), padL + w, padT + h + 10);
+                } else if (data.length === 1) { // If only one data point, center it
+                    ctx.textAlign = 'center';
+                    ctx.fillText(fmt(data[0].label), padL + w / 2, padT + h + 10);
+                }
+            }
+
+            // Stack calculations
+            // Layers bottom to top visually: Unknown -> Info -> Notice -> Low -> Medium -> High
+            const LAYERS = [
+                { k: 'Unknown', c: 'rgba(107, 114, 128, 0.5)', s: '#9ca3af' },
+                { k: 'Info', c: 'rgba(59, 130, 246, 0.5)', s: '#60a5fa' },
+                { k: 'Notice', c: 'rgba(34, 197, 94, 0.4)', s: '#4ade80' },
+                { k: 'Low', c: 'rgba(234, 179, 8, 0.5)', s: '#facc15' },
+                { k: 'Medium', c: 'rgba(249, 115, 22, 0.5)', s: '#fb923c' },
+                { k: 'High', c: 'rgba(239, 68, 68, 0.5)', s: '#f87171' }
+            ];
+
+            let pts = data.map((d, i) => {
+                let x = padL + i * stepX;
+                if (data.length === 1) x = padL; // line handled later
+                let stacks = {};
+                let sum = 0;
+                LAYERS.forEach(l => {
+                    sum += (d.val[l.k] || 0);
+                    stacks[l.k] = padT + h - (sum / Math.max(1, maxVal)) * h;
+                });
+                return { x, d, stacks };
+            });
+
+            if (data.length === 1) pts.push({ x: padL + w, d: data[0], stacks: pts[0].stacks });
+
+            // Ensure High (Total Max) is drawn first to create proper backgrounds for lower layers
+            for (let i = LAYERS.length - 1; i >= 0; i--) {
+                let l = LAYERS[i];
+                let hasData = pts.some(p => p.stacks[l.k] < padT + h);
+                if (!hasData) continue;
+
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, padT + h);
+                pts.forEach(p => ctx.lineTo(p.x, p.stacks[l.k]));
+                ctx.lineTo(pts[pts.length - 1].x, padT + h);
+                ctx.closePath();
+                ctx.fillStyle = l.c;
+                ctx.fill();
+
+                ctx.beginPath(); ctx.strokeStyle = l.s; ctx.lineWidth = 1.5;
+                ctx.moveTo(pts[0].x, pts[0].stacks[l.k]);
+                pts.forEach(p => ctx.lineTo(p.x, p.stacks[l.k]));
+                ctx.stroke();
+            }
+
+            let zones = pts.map(p => ({ t: 'crosshair', x: p.x, d: p.d, stacks: p.stacks }));
+            bindHover(cvs, zones);
+        }
+
+        // Globals cache to allow resize rendering without extra pings
+        let cachedDashAlerts = [];
+
+        async function manualRefresh() {
+            $('global-loader').style.display = 'flex';
+            try {
+                await fetchDashboardData();
+                await fetchInventory();
+            } finally {
+                $('global-loader').style.display = 'none';
+            }
+        }
+
+        // Dashboard
+        async function fetchDashboardData() {
+            try {
+                // Get time range from dashboard selector, default 24h if missing
+                const sel = $('dash-timeRange');
+                const tr = sel ? sel.value : '86400000';
+
+                if ($('dash-timeline-title')) {
+                    if (tr == '604800000') $('dash-timeline-title').innerText = 'Alert Volume Over Time (Last 7 Days)';
+                    else if (tr == '86400000') $('dash-timeline-title').innerText = 'Alert Volume Over Time (Last 24 Hours)';
+                    else if (tr == '21600000') $('dash-timeline-title').innerText = 'Alert Volume Over Time (Last 6 Hours)';
+                    else $('dash-timeline-title').innerText = 'Alert Volume Over Time (Last 1 Hour)';
+                }
+
+                await fetchRuleObjects();
+                const r = await fetch('/api/fetch-alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeRange: tr, maxResults: 10000 }) });
+                const d = await r.json();
+                if (d.success) {
+                    cachedDashAlerts = d.alerts;
+                    const now = new Date();
+                    $('dash-last-fetch').innerHTML = `<span class="pulse-dot"></span> Last fetched: ${now.toLocaleTimeString('en-US', { hour12: false })} &middot; ${d.alerts.length} alerts`;
+                    renderDash(d.alerts);
+                }
+            } catch (e) { console.error('dash err'); }
+        }
+
+        function renderDash(alerts) {
+            let totalAlerts = alerts.reduce((s, a) => s + (a.count || 1), 0);
+            $('dash-total').innerText = totalAlerts.toLocaleString();
+            $('dash-unique').innerText = alerts.length.toLocaleString();
+
+            const SEV_PRIORITY = { 'High': 5, 'Medium': 4, 'Low': 3, 'Notice': 2, 'Info': 1, 'Unknown': 0 };
+            let uc = {}, hc = {}, cmds = {}, t = {}, tu_sevs = {}, sevs = { 'High': 0, 'Medium': 0, 'Low': 0, 'Notice': 0, 'Info': 0, 'Unknown': 0 };
+
+            alerts.forEach(a => {
+                let c = a.count || 1;
+                let svr = a.severity || 'Unknown';
+                sevs[svr] = (sevs[svr] || 0) + c;
+
+                if (a.execUser) {
+                    uc[a.execUser] = (uc[a.execUser] || 0) + c;
+                    if (!tu_sevs[a.execUser] || SEV_PRIORITY[svr] > SEV_PRIORITY[tu_sevs[a.execUser]]) {
+                        tu_sevs[a.execUser] = svr;
+                    }
+                }
+                if (a.ruleName) hc[a.ruleName] = (hc[a.ruleName] || 0) + c;
+                let ctype = a.cmdType || 'UNKNOWN'; cmds[ctype] = (cmds[ctype] || 0) + c;
+                if (a.executionTime) {
+                    let dt = new Date(Number(a.executionTime));
+                    if (isNaN(dt.getTime())) dt = new Date(a.executionTime || new Date());
+                    let dk = '';
+                    const tr = $('dash-timeRange') ? $('dash-timeRange').value : '86400000';
+                    if (tr == '604800000') { dk = dt.toLocaleDateString(); } // Daily binning
+                    else if (tr == '86400000' || tr == '21600000') { dk = dt.toLocaleDateString() + ' ' + String(dt.getHours()).padStart(2, '0') + ':00'; } // Hourly binning
+                    else { dk = dt.toLocaleTimeString(); } // Per minute
+                    if (!t[dk]) t[dk] = { Total: 0, High: 0, Medium: 0, Low: 0, Notice: 0, Info: 0, Unknown: 0 };
+                    t[dk].Total += c;
+                    t[dk][svr] = (t[dk][svr] || 0) + c;
+                }
+            });
+
+            let timeData = Object.entries(t).sort((a, b) => {
+                let da = new Date(a[0]).getTime(), db = new Date(b[0]).getTime();
+                return (isNaN(da) || isNaN(db)) ? a[0].localeCompare(b[0]) : da - db;
+            }).map(x => ({ label: x[0], val: x[1] }));
+            let tu = Object.entries(uc).sort((a, b) => b[1] - a[1])[0];
+            $('dash-top-user').innerText = tu ? tu[0] : 'N/A';
+            if (tu) {
+                let usv = tu_sevs[tu[0]] || 'Unknown';
+                $('dash-offender-sev').outerHTML = `<span id="dash-offender-sev">${getSevBadge(usv)}</span>`;
+                $('dash-offender-count').innerText = `${tu[1].toLocaleString()} alerts`;
+                let pct = totalAlerts > 0 ? Math.round((tu[1] / totalAlerts) * 100) : 0;
+                $('dash-offender-pct').innerText = `${pct}% of total`;
+                let topSevPri = SEV_PRIORITY[usv];
+                let bColor = topSevPri >= 5 ? 'var(--danger-border)' : (topSevPri == 4 ? 'var(--warning)' : 'var(--success)');
+                $('dash-offender-count').style.color = bColor;
+                $('dash-offender-count').style.fontWeight = '600';
+            } else {
+                $('dash-offender-sev').outerHTML = `<span id="dash-offender-sev" class="badge gray">Unk</span>`;
+                $('dash-offender-count').innerText = `0 alerts`;
+                $('dash-offender-pct').innerText = `0% of total`;
+            }
+
+            const sl = $('dash-sev-list'); sl.innerHTML = '';
+            let sevRendered = false;
+            ['High', 'Medium', 'Low', 'Notice', 'Info', 'Unknown'].forEach(s => {
+                if (sevs[s] > 0) {
+                    sevRendered = true;
+                    let pct = totalAlerts > 0 ? (sevs[s] / totalAlerts) * 100 : 0;
+                    let colorClass = s.toLowerCase();
+                    if (colorClass === 'notice') colorClass = 'green';
+                    if (colorClass === 'info') colorClass = 'blue';
+
+                    let barColor = '#6b7280';
+                    if (s === 'High') barColor = '#ef4444';
+                    else if (s === 'Medium') barColor = '#f97316';
+                    else if (s === 'Low') barColor = '#eab308';
+                    else if (s === 'Notice') barColor = '#22c55e';
+                    else if (s === 'Info') barColor = '#3b82f6';
+
+                    sl.innerHTML += `<div class="sev-row">
+                        <div style="display:flex; align-items:center; flex:1;">
+                            <span class="dot ${colorClass}"></span> ${s}
+                            <div class="sev-bar-bg"><div class="sev-bar-fill" style="width:${pct}%; background-color:${barColor};"></div></div>
+                        </div>
+                        <div><span class="badge ${colorClass === 'green' ? 'green-sev' : colorClass}">${sevs[s].toLocaleString()}</span></div>
+                    </div>`;
+                }
+            });
+            if (!sevRendered) sl.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:20px;">No data</div>`;
+
+            let cmdData = Object.entries(cmds).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => ({ label: x[0], val: x[1] }));
+            drawDonut('chart-cmd', cmdData);
+
+            let ruleData = Object.entries(hc).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => ({ label: x[0], val: x[1] }));
+            drawHBar('chart-rule', ruleData);
+
+            drawAreaChart('chart-timeline', timeData);
+
+            const tb = $('dash-table-body'); tb.innerHTML = '';
+            let sorted = [...alerts].sort((a, b) => b.count - a.count).slice(0, 6);
+            sorted.forEach(a => {
+                tb.innerHTML += `<tr>
+            <td>${getSevBadge(a.severity)}</td>
+            <td>${getSqlBadge(a.cmdType)}</td>
+            <td>${a.execUser || 'N/A'}</td>
+            <td>${a.hostname || 'N/A'}</td>
+            <td style="font-weight:600;">${a.count}</td>
+        </tr>`;
+            });
+        }
+
+        // Fetch Alerts Tab
+        async function fetchAlerts() {
+            $('fetch-spin').style.display = 'inline-block'; $('btn-fetch').disabled = true;
+            try {
+                const payload = { timeRange: $('fetch-timeRange').value, resolution: $('fetch-res').value, maxResults: parseInt($('fetch-max').value) };
+                const r = await fetch('/api/fetch-alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const d = await r.json();
+                if (d.success) { currentAlerts = d.alerts; renderAlertsTable(); } else showToast(d.message, true);
+            } catch (e) { showToast("Error", true); }
+            $('fetch-spin').style.display = 'none'; $('btn-fetch').disabled = false;
+        }
+
+        function renderAlertsTable() {
+            const tb = $('fetch-tbody'); tb.innerHTML = '';
+            if (currentAlerts.length === 0) { tb.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:32px;">No matches</td></tr>'; return; }
+
+            let tot = 0;
+            currentAlerts.forEach((a, i) => {
+                tot += a.count;
+                tb.innerHTML += `<tr class="row-expandable" onclick="document.getElementById('exp-${i}').classList.toggle('open')">
+            <td onclick="event.stopPropagation()"><input type="checkbox" class="a-chk" data-i="${i}" onchange="chkSel()"></td>
+            <td>${getSevBadge(a.severity)}</td>
+            <td>${a.execUser}</td><td>${a.osUser}</td><td>${a.application}</td><td>${a.hostname}</td><td>${a.ip}</td>
+            <td>${getSqlBadge(a.cmdType)}</td>
+            <td>${a.ruleName}</td>
+            <td style="text-align:right; font-weight:600;">${a.count}</td>
+        </tr>
+        <tr id="exp-${i}" class="row-expanded"><td colspan="10" style="padding:16px;">
+            <div class="sql-box">${a.database ? `DB: ${a.database}
+` : ''}${a.sqlStatement || 'No SQL'}</div>
+        </td></tr>`;
+            });
+            $('fetch-summary').innerText = `Showing ${currentAlerts.length} unique from ${tot} raw.`;
+            chkSel();
+        }
+        function toggleAll() { const ch = $('chk-all').checked; document.querySelectorAll('.a-chk').forEach(c => c.checked = ch); chkSel(); }
+        function chkSel() {
+            const sl = document.querySelectorAll('.a-chk:checked').length;
+            const fl = $('btn-float-map');
+            if (sl > 0) { fl.style.display = 'block'; fl.innerText = `Proceed to Map (${sl}) →`; } else fl.style.display = 'none';
+        }
+
+        // Approve & Map
+        window.switchTabToMap = function () {
+            selectedMapping = [...document.querySelectorAll('.a-chk:checked')].map(c => currentAlerts[parseInt(c.dataset.i)]);
+            $('nav-map-badge').innerText = selectedMapping.length; $('nav-map-badge').style.display = 'inline-flex';
+            renderMapCards(); switchTab('tab-map'); $('btn-float-map').style.display = 'none';
+        }
+        // Override float btn
+        $('btn-float-map').onclick = switchTabToMap;
+
+        function renderMapCards() {
+            const mc = $('map-container'); mc.innerHTML = '';
+            if (selectedMapping.length === 0) { mc.innerHTML = `<div class="card" style="text-align:center; padding:48px; color:var(--text-muted);">No selections</div>`; return; }
+
+            selectedMapping.forEach((a, idx) => {
+                if (!a) return;
+
+                const buildSel = (t) => {
+                    const lsKey = `ro_p_${t}`; const s = localStorage.getItem(lsKey) || '';
+                    const fList = ruleObjectsList.filter(ro => {
+                        if (!ro.type) return true;
+                        let rt = ro.type.toLowerCase();
+                        if (t === 'User' || t === 'OS User') return rt.includes('user');
+                        if (t === 'Host') return rt.includes('host') || rt.includes('machine');
+                        if (t === 'IP Address') return rt.includes('ip') || rt.includes('network');
+                        if (t === 'Application') return rt.includes('app') || rt.includes('program');
+                        return true;
+                    });
+                    if (fList.length === 0) {
+                        // FALLBACK TO TEXT INPUT IF NO RULES OR API FAIL
+                        return `<input type="text" class="ro-sel fallback" data-type="${t}" value="${s}" placeholder="Type name..." oninput="updRow(this)">`;
+                    }
+                    let opts = `<option value="">-- Skip --</option>`;
+                    fList.forEach(ro => { opts += `<option value="${ro.name}" ${ro.name === s ? 'selected' : ''}>${ro.name}</option>`; });
+                    if (s && !fList.some(r => r.name === s)) opts += `<option value="${s}" selected>${s} (Custom)</option>`;
+                    return `<select class="ro-sel" data-type="${t}" onchange="updRow(this)">${opts}</select>`;
+                };
+
+                const buildR = (lbl, val, typ) => {
+                    if (!val) return '';
+                    let s = localStorage.getItem(`ro_p_${typ}`);
+                    return `<tr class="map-tr ${s ? 'checked' : ''}">
+                <td style="width:40px;"><input type="checkbox" class="m-chk" ${s ? 'checked' : ''} onchange="togRow(this)"></td>
+                <td><div style="font-weight:600; font-size:12px;">${lbl}</div><div class="mono" style="color:var(--text-muted); font-size:11px;" data-v="${val}">${val}</div></td>
+                <td><div class="ro-target-box">${buildSel(typ)}<div class="ro-preview-pane"></div></div></td>
+                <td style="text-align:right;"><button class="secondary" style="padding:4px 8px; font-size:11px;" onclick="prevObj(this)">Preview Data</button></td>
+            </tr>`;
+                };
+
+                mc.innerHTML += `<div class="map-card" id="mc-${idx}">
+            <div class="map-header">
+                <div class="mono text-muted" style="font-size:12px;">${a.execUser} | ${a.osUser} | ${a.application} | ${a.hostname} | ${a.ip}</div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    ${getSevBadge(a.severity)}
+                    <button class="danger" style="padding:4px 8px" onclick="skipCard(${idx})">Skip Card</button>
+                </div>
+            </div>
+            <div class="map-body">
+                <div class="sql-box" style="margin-bottom:16px;">Rule: ${a.ruleName}
+
+${a.sqlStatement}</div>
+                <table>
+                    <thead><tr><th>Include</th><th>Alert Value</th><th>Target Rule Object</th><th></th></tr></thead>
+                    <tbody>${buildR('User', a.execUser, 'User')}${buildR('OS User', a.osUser, 'OS User')}${buildR('App', a.application, 'Application')}
+                    ${buildR('Host', a.hostname, 'Host')}${buildR('IP', a.ip, 'IP Address')}${buildR('CmdType', a.cmdType, 'CmdType')}</tbody>
+                </table>
+                <div style="margin-top:16px; text-align:right;"><button onclick="prepExec()">Proceed To Execute Tab →</button></div>
+            </div>
+        </div>`;
+            });
+        }
+        window.updRow = function (el) { const tr = el.closest('.map-tr'); const chk = tr.querySelector('.m-chk'); if (el.value) { chk.checked = true; tr.classList.add('checked'); localStorage.setItem(`ro_p_${el.dataset.type}`, el.value); } else { chk.checked = false; tr.classList.remove('checked'); } }
+        window.togRow = function (chk) { const tr = chk.closest('.map-tr'); if (chk.checked) { tr.classList.add('checked'); const s = tr.querySelector('.ro-sel'); if (s.value) localStorage.setItem(`ro_p_${s.dataset.type}`, s.value); } else { tr.classList.remove('checked'); } }
+        window.skipCard = function (i) { $(`mc-${i}`).remove(); selectedMapping[i] = null; $('nav-map-badge').innerText = selectedMapping.filter(x => x).length; }
+        window.prevObj = async function (btn) {
+            const tr = btn.closest('tr'); const sel = tr.querySelector('.ro-sel'); const pane = tr.querySelector('.ro-preview-pane');
+            if (!sel.value) return;
+            pane.style.display = 'block'; pane.innerText = 'Loading...';
+            try { const r = await fetch(`/api/rule-object?name=${sel.value}`); const d = await r.json(); pane.innerText = d.success ? d.values_raw : 'Err or empty'; } catch (e) { pane.innerText = 'Err API'; }
+        }
+
+        // Execute Set
+        window.prepExec = function () {
+            execQueue = [];
+            selectedMapping.forEach((a, i) => {
+                if (!a) return;
+                const c = $(`mc-${i}`); if (!c) return;
+                c.querySelectorAll('.m-chk:checked').forEach(chk => {
+                    const tr = chk.closest('.map-tr'); const vEl = tr.querySelector('.mono[data-v]'); const sel = tr.querySelector('.ro-sel');
+                    if (sel.value && vEl) execQueue.push({ object_name: sel.value, value: vEl.getAttribute('data-v'), type: sel.dataset.type, alert_ids: a.alertIds });
+                });
+            });
+            $('nav-exec-badge').innerText = execQueue.length; $('nav-exec-badge').style.display = 'inline-flex';
+
+            const tb = $('exec-tbody'); tb.innerHTML = '';
+            if (execQueue.length === 0) { tb.innerHTML = '<tr><td colspan="4">No actions.</td></tr>'; $('btn-exec').disabled = true; }
+            else {
+                execQueue.forEach(q => { tb.innerHTML += `<tr><td class="mono" style="color:var(--accent)">${q.object_name}</td><td class="mono">${q.value}</td><td>${q.type}</td><td style="color:var(--success)">${q.alert_ids.length} alerts</td></tr>`; });
+                $('exec-summary').innerText = `${execQueue.length} discrete payloads queued.`; $('btn-exec').disabled = false;
+            }
+            switchTab('tab-exec');
+        }
+
+        window.startExecution = async function () {
+            $('btn-exec').disabled = true; $('exec-log').innerHTML = '';
+            const log = (m, t) => { const d = document.createElement('div'); d.innerText = `[${new Date().toLocaleTimeString('en-US', { hour12: false })}] ${m}`; if (t) d.className = `term-${t}`; $('exec-log').appendChild(d); $('exec-log').scrollTop = $('exec-log').scrollHeight; };
+
+            log('Sequence Started...', 'info');
+            let spinDiv = document.createElement('div');
+            spinDiv.innerHTML = '<span class="spinner" style="display:inline-block; border-color:var(--text-muted); border-bottom-color:transparent; width:12px; height:12px; margin-right:6px;"></span> <span style="color:var(--text-muted);">Executing API Call...</span>';
+
+            let s = 0, f = 0;
+            for (let i = 0; i < execQueue.length; i++) {
+                let q = execQueue[i]; log(`Pinging /api/execute for ${q.object_name} (+${q.value})...`, 'info');
+                $('exec-log').appendChild(spinDiv); $('exec-log').scrollTop = $('exec-log').scrollHeight;
+                try {
+                    const r = await fetch('/api/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
+                    const d = await r.json();
+                    if (d.success) { log(`> SUCCESS. Resolved ${q.alert_ids.length} raw alerts.`, 'success'); s++; } else { log(`> FAILED. ${d.error_message}`, 'error'); f++; }
+                } catch (e) { log('> FATAL. Connection drop.', 'error'); f++; }
+                if (spinDiv.parentNode) spinDiv.parentNode.removeChild(spinDiv);
+            }
+            log(`COMPLETED: ${s} OK | ${f} ERRORS`, f > 0 ? 'error' : 'success');
+            $('nav-exec-badge').style.display = 'none'; $('nav-map-badge').style.display = 'none'; selectedMapping = []; execQueue = []; currentAlerts = [];
+        }
+
+        // History & Rollback
+        async function fetchHistory() {
+            const tb = $('hist-tbody'); tb.innerHTML = '<tr><td>Loading...</td></tr>';
+            try {
+                const r = await fetch('/api/history'); const d = await r.json(); tb.innerHTML = '';
+                if (d.history.length === 0) { tb.innerHTML = '<tr><td colspan="6">No records.</td></tr>'; return; }
+
+                d.history.forEach(h => {
+                    let ac = ''; let sc = 'class="text-muted"';
+                    if (h.status === 'SUCCESS') { sc = 'style="color:var(--success); font-weight:600;"'; ac = `<button class="secondary" style="padding:4px 8px; font-size:11px;" onclick="openRollback(${h.id}, '${h.object_name}')">Rollback</button>`; }
+                    if (h.status === 'FAILED') sc = 'style="color:var(--danger-border); font-weight:600;"';
+
+                    tb.innerHTML += `<tr class="row-expandable" onclick="document.getElementById('hx-${h.id}').classList.toggle('open')">
+                <td style="font-size:12px; white-space:nowrap;">${h.timestamp}</td>
+                <td class="mono" style="color:var(--accent)">${h.object_name}</td>
+                <td class="mono">${h.value_added}</td><td>${h.value_type}</td>
+                <td ${sc}>${h.status}</td><td style="text-align:right;">${ac}</td>
+            </tr>
+            <tr id="hx-${h.id}" class="row-expanded"><td colspan="6" style="padding:16px;"><div class="sql-box" style="color:var(--warning)">Previous State:
+${h.values_before || 'Empty Drop'}</div></td></tr>`;
+                });
+            } catch (e) { tb.innerHTML = `<tr><td>Err</td></tr>`; }
+        }
+
+        let rb_id = null;
+        window.openRollback = function (id, name) { rb_id = id; $('rb-modal').classList.add('active'); };
+        $('btn-confirm-rb').onclick = async function () {
+            if (!rb_id) return;
+            $('btn-confirm-rb').disabled = true;
+            try {
+                const r = await fetch('/api/rollback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ history_id: rb_id }) });
+                const d = await r.json();
+                if (d.success) showToast("Rollback Success!"); else showToast("Rollback Failed: " + d.message, true);
+            } catch (e) { showToast("Err Networking", true); }
+            $('rb-modal').classList.remove('active'); $('btn-confirm-rb').disabled = false;
+            fetchHistory();
+        }
+
+        // Inventory & Health Tab
+        let rawSensors = [];
+        let rawDbms = [];
+        let invCurrentTab = 'sens';
+
+        window.switchInv = function (target) {
+            $('subtab-sens-btn').classList.remove('active');
+            $('subtab-dbms-btn').classList.remove('active');
+            $(`subtab-${target}-btn`).classList.add('active');
+            $('inv-sens-view').style.display = target === 'sens' ? 'block' : 'none';
+            $('inv-dbms-view').style.display = target === 'dbms' ? 'block' : 'none';
+            invCurrentTab = target;
+        };
+
+        async function fetchInventory() {
+            try {
+                // Fetch Sensors
+                const resA = await fetch('/api/inventory/sensors?t=' + Date.now());
+                const pA = await resA.json();
+                if (pA.success) rawSensors = pA.sensors;
+
+                // Fetch DBMS
+                const resB = await fetch('/api/inventory/dbms?t=' + Date.now());
+                const pB = await resB.json();
+                if (pB.success) rawDbms = pB.dbms;
+
+                renderInventory();
+                renderInventoryDash();
+            } catch (e) { console.error("Inventory error", e); }
+        }
+
+        function renderInventoryDash() {
+            let sCon = 0, sDis = 0;
+            rawSensors.forEach(s => {
+                let st = (s.status || '').toUpperCase();
+                if (st === 'DELETED') return;
+                if (st === 'ALIVE' || st === 'CONNECTED' || st === 'FULLY MONITORED') sCon++; else sDis++;
+            });
+            if (sCon + sDis > 0) drawDonut('chart-inv-sens', [{ label: 'Alive', val: sCon }, { label: 'Disconnected', val: sDis }], ['#10b981', '#ef4444']);
+            else drawDonut('chart-inv-sens', [{ label: 'No Data', val: 1 }], ['#374151']);
+
+            let dCon = 0, dDis = 0;
+            rawDbms.forEach(d => {
+                let st = (d.status || '').toUpperCase();
+                if (st.includes('NOT_MONITORED') || st === 'NOT MONITORED') return;
+                if (st === 'CONNECTED' || st === 'ALIVE' || st === 'FULLY MONITORED') dCon++; else dDis++;
+            });
+            if (dCon + dDis > 0) drawDonut('chart-inv-dbms', [{ label: 'Connected', val: dCon }, { label: 'Disconnected', val: dDis }], ['#10b981', '#ef4444']);
+            else drawDonut('chart-inv-dbms', [{ label: 'No Data', val: 1 }], ['#374151']);
+        }
+
+        function renderInventory() {
+            const f = $('inv-filter').value.toLowerCase();
+
+            // Render Sensors
+            const sBody = $('inv-sens-tbody'); sBody.innerHTML = '';
+            let sCount = 0;
+            rawSensors.forEach(s => {
+                let st = (s.status || '').toUpperCase();
+                if (st === 'DELETED') return; // Ignore deleted
+                let rowText = `${s.name} ${s.hostName} ${s.ip} ${s.mac}`.toLowerCase();
+                if (f && !rowText.includes(f)) return;
+
+                sCount++;
+                let sPill = (st === 'ALIVE' || st === 'CONNECTED' || st === 'FULLY MONITORED') ? `<span class="badge green">Alive</span>` : `<span class="badge red">${s.status}</span>`;
+                sBody.innerHTML += `<tr>
+                    <td>${sPill}</td>
+                    <td class="mono" style="color:var(--accent)">${s.name || ''}</td>
+                    <td>${s.hostName || ''}</td>
+                    <td>${s.ip || ''}</td>
+                    <td>${s.approved || ''}</td>
+                </tr>`;
+            });
+            if (sCount === 0) sBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px;">No matches</td></tr>`;
+            $('sens-count').innerText = sCount;
+
+            // Render DBMS
+            const dBody = $('inv-dbms-tbody'); dBody.innerHTML = '';
+            let dCount = 0;
+            rawDbms.forEach(d => {
+                let st = (d.status || '').toUpperCase();
+                if (st.includes('NOT_MONITORED') || st === 'NOT MONITORED') return; // Ignore unmonitored baseline
+                let rowText = `${d.name} ${d.instance} ${d.host} ${d.ip}`.toLowerCase();
+                if (f && !rowText.includes(f)) return;
+
+                dCount++;
+                let dPill = (st === 'CONNECTED' || st === 'ALIVE' || st === 'FULLY MONITORED') ? `<span class="badge green">Connected</span>` : `<span class="badge red">${d.status}</span>`;
+                let clBadge = String(d.cluster).toLowerCase() === 'true' ? `<span class="badge purple">Cluster</span>` : '';
+                dBody.innerHTML += `<tr>
+                    <td>${dPill}</td>
+                    <td class="mono" style="color:var(--accent)">${d.instance || ''}</td>
+                    <td>${d.name || ''}</td>
+                    <td>${d.ip || ''}</td>
+                    <td>${d.type || ''}</td>
+                    <td>${d.version || ''}</td>
+                    <td>${clBadge}</td>
+                    <td>${d.approved || ''}</td>
+                </tr>`;
+            });
+            if (dCount === 0) dBody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px;">No matches</td></tr>`;
+            $('dbms-count').innerText = dCount;
+        }
+
+        window.filterInv = function () { renderInventory(); }
+
+        // Init Check
+        window.addEventListener('resize', () => {
+            if ($('tab-dash').classList.contains('active')) {
+                if (cachedDashAlerts.length > 0) renderDash(cachedDashAlerts);
+                renderInventoryDash();
+            }
+        });
+
+        // Boot commands
+        window.onload = () => {
+            manualRefresh();
+        };
+    </script>
+</body>
+
+</html>
+```

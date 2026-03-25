@@ -1,0 +1,12 @@
+====================================================
+ TRELLIX DAM - RULE OBJECT SNAPSHOT
+====================================================
+Object Name : allowed_cmdtypes
+Captured At : 2026-03-25 09:05:26
+Action Type : APPEND
+Value Added : BATCH
+Value Type  : CmdType
+
+--- VALUES BEFORE THIS CHANGE ---
+
+====================================================

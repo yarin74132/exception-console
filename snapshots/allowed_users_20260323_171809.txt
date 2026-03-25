@@ -1,0 +1,12 @@
+====================================================
+ TRELLIX DAM - RULE OBJECT SNAPSHOT
+====================================================
+Object Name : allowed_users
+Captured At : 2026-03-23 17:18:09
+Action Type : APPEND
+Value Added : yarin1
+Value Type  : User
+
+--- VALUES BEFORE THIS CHANGE ---
+
+====================================================

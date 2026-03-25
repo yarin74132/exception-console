@@ -1,0 +1,10 @@
+[server]
+# Trellix DAM server base URL
+url = https://YOUR_SERVER:8443
+
+[app]
+# Port for the local Flask server
+port = 5000
+
+# Set to false to suppress SSL errors for self-signed certificates
+verify_ssl = false

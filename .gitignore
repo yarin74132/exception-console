@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────
+#  Exception Console – .gitignore
+# ─────────────────────────────────────────────
+
+# ── Sensitive / Secrets ──────────────────────
+.secret_key
+config.ini          # contains server URL / SSL settings – use config.ini.example
+.env
+*.env
+
+# ── Python ───────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# ── Node / npm (demo-video & backend) ────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp/
+.pnp.js
+
+# ── Large binary / data files ────────────────
+recording.mp4
+debug_alerts.xml
+debug_rule_objects.xml
+sensors_debug.xml
+xmlapi_mc.xsd.xml
+
+# ── Runtime / log files ──────────────────────
+*.log
+api_error.log
+history.db
+*.db-shm
+*.db-wal
+output.txt
+test_api_out.txt
+
+# ── Scratch / temp files ─────────────────────
+pdf_excerpt.txt
+js_backup.txt
+*.tmp
+*.bak
+
+# ── OS-specific ───────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDE / Editor ─────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── AI / Agent workspace (local only) ────────
+.gemini/
+.agent/
+.agents/
+
+# ── Remotion build output ────────────────────
+demo-video/out/
+demo-video/.git/
